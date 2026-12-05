@@ -91,6 +91,16 @@ export const en = {
     progressCount: "{current} of {total} files ({percent}%)",
     errorTitle: "Failed to scan files",
     retry: "Try Again",
+    suggestions: {
+      rebuildExif: "Rebuild EXIF",
+      rebuildExifSub: "Date OK, repair header",
+      remuxVideo: "Remux Video",
+      remuxVideoSub: "Lossless FFmpeg (-c copy)",
+      renameExt: "Rename to .{ext}",
+      fixOrientation: "Reset Orientation",
+      shiftTimezone: "Shift Timezone",
+      manualDate: "Set date manually",
+    },
   },
   status: {
     healthy: "Healthy",

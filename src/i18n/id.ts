@@ -91,6 +91,16 @@ export const id = {
     progressCount: "{current} dari {total} file ({percent}%)",
     errorTitle: "Gagal memindai file",
     retry: "Coba Lagi",
+    suggestions: {
+      rebuildExif: "Rebuild EXIF",
+      rebuildExifSub: "Tanggal valid, perbaiki header",
+      remuxVideo: "Remux Video",
+      remuxVideoSub: "Lossless FFmpeg (-c copy)",
+      renameExt: "Ubah ke .{ext}",
+      fixOrientation: "Reset Orientasi",
+      shiftTimezone: "Geser Timezone",
+      manualDate: "Isi tanggal manual",
+    },
   },
   status: {
     healthy: "Sehat",
