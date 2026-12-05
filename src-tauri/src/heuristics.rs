@@ -486,11 +486,26 @@ pub fn analyze_media_entry(raw_entry: &Value) -> Option<MediaFile> {
     }
 
     // 1. Check structural EXIF/container corruption
+    // Note: `[minor] Unrecognized MakerNotes` (common on Nokia/HMD, Oppo, Vivo, Xiaomi) is NOT corruption;
+    // it simply means the phone's proprietary MakerNotes blob is undocumented in ExifTool.
     if let Some(ref warn) = exif_warning {
         let lower = warn.to_lowercase();
+        let is_harmless_unrecognized_mn = lower.contains("unrecognized makernote")
+            && !lower.contains("corrupt")
+            && !lower.contains("invalid")
+            && !lower.contains("bad")
+            && !lower.contains("truncated")
+            && !lower.contains("malformed")
+            && !lower.contains("error");
+
         let is_video_warn = media_type == "video"
-            && (lower.contains("atom") || lower.contains("moov") || lower.contains("format") || lower.contains("corrupt"));
-        if is_video_warn {
+            && (lower.contains("atom")
+                || lower.contains("moov")
+                || lower.contains("format")
+                || lower.contains("corrupt"));
+        if is_harmless_unrecognized_mn {
+            // Harmless proprietary OEM MakerNotes - do not flag as corrupted
+        } else if is_video_warn {
             issues.push(DiagnosticIssue {
                 code: DiagnosticCode::VideoContainerIssue,
                 severity: "error".into(),
@@ -502,8 +517,9 @@ pub fn analyze_media_entry(raw_entry: &Value) -> Option<MediaFile> {
             || lower.contains("truncated")
             || lower.contains("malformed")
             || lower.contains("pointer")
+            || lower.contains("adjusted")
             || lower.contains("ifd")
-            || lower.contains("makernote")
+            || lower.contains("error reading")
             || lower.contains("jpeg")
             || lower.contains("trailer")
         {
@@ -1070,6 +1086,35 @@ mod tests {
         assert_eq!(
             shift_exif_date("2019:07:20 03:00:00", -7 * 3600),
             Some("2019:07:19 20:00:00".to_string())
+        );
+    }
+
+    #[test]
+    fn ignores_harmless_unrecognized_makernotes_warning() {
+        let harmless = serde_json::json!({
+            "SourceFile": "C:/nonexistent/IMG_20200203_095435.jpg",
+            "ExifIFD:DateTimeOriginal": "2020:02:03 09:54:35",
+            "IFD0:Orientation": 1,
+            "File:FileTypeExtension": "jpg",
+            "ExifTool:Warning": "[minor] Unrecognized MakerNotes"
+        });
+        let media = analyze_media_entry(&harmless).expect("analyze harmless");
+        assert!(
+            !media.issues.iter().any(|i| i.code == DiagnosticCode::CorruptExifHeader),
+            "Unrecognized MakerNotes must not be flagged as CorruptExifHeader"
+        );
+
+        let broken = serde_json::json!({
+            "SourceFile": "C:/nonexistent/IMG_20200203_095435.jpg",
+            "ExifIFD:DateTimeOriginal": "2020:02:03 09:54:35",
+            "IFD0:Orientation": 1,
+            "File:FileTypeExtension": "jpg",
+            "ExifTool:Warning": "[minor] Bad MakerNotes directory"
+        });
+        let media_broken = analyze_media_entry(&broken).expect("analyze broken");
+        assert!(
+            media_broken.issues.iter().any(|i| i.code == DiagnosticCode::CorruptExifHeader),
+            "Bad MakerNotes directory must still be flagged as CorruptExifHeader"
         );
     }
 }
